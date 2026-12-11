@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitOps Microservices Delivery Platform</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 2rem; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    h1 { font-size: 1.35rem; margin-top: 0; color: #38bdf8; }
+    .badge { display: inline-block; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; background: #0284c7; color: #fff; }
+    .row { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #334155; }
+    .row:last-of-type { border-bottom: none; }
+    .label { color: #94a3b8; }
+    .val { font-family: monospace; font-weight: 600; color: #e2e8f0; }
+    button { margin-top: 1.25rem; width: 100%; padding: 0.75rem; border: none; border-radius: 8px; background: #38bdf8; color: #0f172a; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    button:hover { background: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>GitOps Microservices Platform</h1>
+    <p style="color:#94a3b8; font-size:0.9rem;">Live Kubernetes Pod &amp; Redis Telemetry</p>
+    <div class="row"><span class="label">Environment</span><span id="env" class="badge">loading...</span></div>
+    <div class="row"><span class="label">App Version</span><span id="ver" class="val">-</span></div>
+    <div class="row"><span class="label">Serving Pod</span><span id="pod" class="val">-</span></div>
+    <div class="row"><span class="label">Redis Status</span><span id="redis" class="val">-</span></div>
+    <div class="row"><span class="label">Total Visits</span><span id="visits" class="val">-</span></div>
+    <button onclick="loadInfo()">Refresh Request</button>
+  </div>
+
+  <script>
+    async function loadInfo() {
+      try {
+        const res = await fetch('/api/info');
+        const data = await res.json();
+        document.getElementById('env').textContent = data.environment;
+        document.getElementById('ver').textContent = data.version;
+        document.getElementById('pod').textContent = data.pod_hostname;
+        document.getElementById('redis').textContent = data.redis_status;
+        document.getElementById('visits').textContent = data.total_visits;
+      } catch (err) {
+        document.getElementById('redis').textContent = 'API unreachable';
+      }
+    }
+    loadInfo();
+  </script>
+</body>
+</html>
