@@ -11,8 +11,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/gitops-backend
-  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/gitops-frontend
+  BACKEND_IMAGE: ghcr.io/abdulharis-cloud12/gitops-backend
+  FRONTEND_IMAGE: ghcr.io/abdulharis-cloud12/gitops-frontend
 
 permissions:
   contents: read
