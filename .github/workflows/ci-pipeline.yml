@@ -54,3 +54,25 @@ jobs:
           tags: |
             ${{ env.FRONTEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}
             ${{ env.FRONTEND_IMAGE }}:latest
+
+      - name: Update image tag in gitops-infra (dev)
+        env:
+          INFRA_TOKEN: ${{ secrets.GITOPS_INFRA_TOKEN }}
+          IMAGE_TAG: ${{ steps.vars.outputs.sha_tag }}
+        run: |
+          git clone "https://x-access-token:${INFRA_TOKEN}@github.com/Abdulharis-cloud12/gitops-infra.git"
+          cd gitops-infra
+
+          # Update every 'tag:' line in values-dev.yml to the new sha-... tag
+          sed -i "s|tag: .*|tag: \"${IMAGE_TAG}\"|g" overlays/dev/values-dev.yml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet; then
+            echo "No tag changes to commit."
+          else
+            git add overlays/dev/values-dev.yml
+            git commit -m "chore(dev): bump image tag to ${IMAGE_TAG}"
+            git push origin main
+          fi
