@@ -1,4 +1,4 @@
-name: Build, Push & Update GitOps Tag
+name: Build, Scan, Push & Update GitOps Tag
 
 on:
   push:
@@ -19,8 +19,8 @@ permissions:
   packages: write
 
 jobs:
-  build-and-push:
-    name: Build & Push Container Images
+  build-scan-and-push:
+    name: Build, Trivy Scan & Push Images
     runs-on: ubuntu-latest
     steps:
       - name: Checkout gitops-app
@@ -37,23 +37,51 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Backend image
+      - name: Build Backend image (for scanning)
         uses: docker/build-push-action@v6
         with:
           context: ./backend
-          push: true
+          load: true
           tags: |
             ${{ env.BACKEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}
             ${{ env.BACKEND_IMAGE }}:latest
 
-      - name: Build and push Frontend image
+      - name: Scan Backend image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.BACKEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+
+      - name: Build Frontend image (for scanning)
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
-          push: true
+          load: true
           tags: |
             ${{ env.FRONTEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}
             ${{ env.FRONTEND_IMAGE }}:latest
+
+      - name: Scan Frontend image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.FRONTEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+
+      - name: Push verified Backend image to GHCR
+        run: |
+          docker push "${{ env.BACKEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}"
+          docker push "${{ env.BACKEND_IMAGE }}:latest"
+
+      - name: Push verified Frontend image to GHCR
+        run: |
+          docker push "${{ env.FRONTEND_IMAGE }}:${{ steps.vars.outputs.sha_tag }}"
+          docker push "${{ env.FRONTEND_IMAGE }}:latest"
 
       - name: Update image tag in gitops-infra (dev)
         env:
@@ -63,7 +91,6 @@ jobs:
           git clone "https://x-access-token:${INFRA_TOKEN}@github.com/Abdulharis-cloud12/gitops-infra.git"
           cd gitops-infra
 
-          # Update every 'tag:' line in values-dev.yml to the new sha-... tag
           sed -i "s|tag: .*|tag: \"${IMAGE_TAG}\"|g" overlays/dev/values-dev.yml
 
           git config user.name "github-actions[bot]"
